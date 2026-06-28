@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SwipeMe</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     🖼️  HOW TO ADD YOUR PHOTOS & PHONE NUMBER
+     ============================================================
+     1. PHOTOS: Find the section "YOUR PHOTOS GO HERE" below (~line 250)
+        Replace each photo URL with your own image URL or file path.
+        Example: { img: 'https://your-site.com/photo1.jpg', name: 'سارة', age: 24 }
+        You can use: https://i.imgur.com/yourphoto.jpg
+        Or local files: 'images/photo1.jpg'
+
+     2. PHONE NUMBER: Find "YOUR PHONE NUMBER HERE" (~line 320)
+        Replace the number with your WhatsApp number.
+        Example: number: '+212612345678'
+
+     3. WHATSAPP LINK: Find "YOUR_WHATSAPP_NUMBER" (~line 420)
+        Replace with your number (no + or spaces): 212612345678
+     ============================================================ */
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --wa-green: #25D366;
+    --wa-dark: #128C7E;
+    --wa-light: #DCF8C6;
+    --wa-bg: #075E54;
+    --pink: #FF4E6A;
+    --pink-light: #FF7F95;
+    --gold: #FFD700;
+    --dark: #1a1a2e;
+    --card-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--dark);
+    min-height: 100vh;
+    overflow-x: hidden;
+    color: white;
+  }
+
+  /* BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at top, #2d1b4e 0%, #1a1a2e 50%, #0d1117 100%);
+    z-index: -2;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle at 20% 50%, rgba(255,78,106,0.08) 0%, transparent 50%),
+                      radial-gradient(circle at 80% 20%, rgba(37,211,102,0.06) 0%, transparent 40%);
+    z-index: -1;
+  }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(26,26,46,0.85);
+  }
+  .logo {
+    font-size: 26px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #FF4E6A, #FF9F7F);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .header-icons {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .header-icon:hover { background: rgba(255,255,255,0.15); }
+  .counter-badge {
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 4px 12px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* MAIN AREA */
+  .main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 100px;
+    min-height: calc(100vh - 70px);
+  }
+
+  /* CARD STACK */
+  .stack {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 540px;
+    margin-bottom: 28px;
+  }
+
+  /* CARDS */
+  .card {
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
+    overflow: hidden;
+    cursor: grab;
+    user-select: none;
+    box-shadow: var(--card-shadow);
+    transition: transform 0.15s ease;
+    will-change: transform;
+  }
+  .card:active { cursor: grabbing; }
+  .card img {
+    width: 100%; height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    display: block;
+  }
+
+  /* PLACEHOLDER for missing images */
+  .card-placeholder {
+    width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 80px;
+    background: linear-gradient(135deg, #2a2a4a, #1a1a2e);
+    color: rgba(255,255,255,0.2);
+    gap: 12px;
+  }
+  .card-placeholder span {
+    font-size: 14px;
+    color: rgba(255,255,255,0.3);
+    font-family: monospace;
+  }
+
+  .card-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.2) 50%, transparent 100%);
+  }
+  .card-info {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 24px 22px 20px;
+  }
+  .card-name {
+    font-size: 26px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-age {
+    font-size: 18px;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+  .card-city {
+    font-size: 14px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .tag {
+    font-size: 12px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 3px 10px;
+    backdrop-filter: blur(10px);
+  }
+
+  /* SWIPE INDICATORS */
+  .like-stamp, .nope-stamp {
+    position: absolute;
+    top: 40px;
+    border: 4px solid;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 10;
+    transform: rotate(-15deg);
+  }
+  .like-stamp {
+    right: 20px;
+    color: #25D366;
+    border-color: #25D366;
+    transform: rotate(-15deg);
+    text-shadow: 0 0 10px rgba(37,211,102,0.5);
+  }
+  .nope-stamp {
+    left: 20px;
+    color: #FF4E6A;
+    border-color: #FF4E6A;
+    transform: rotate(15deg);
+    text-shadow: 0 0 10px rgba(255,78,106,0.5);
+  }
+
+  /* BACK CARDS */
+  .card:nth-child(2) { transform: scale(0.95) translateY(12px); z-index: 1; }
+  .card:nth-child(3) { transform: scale(0.90) translateY(24px); z-index: 0; }
+  .card:first-child  { z-index: 2; }
+
+  /* ACTION BUTTONS */
+  .actions {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+  }
+  .btn-action {
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s, box-shadow 0.15s;
+    font-size: 26px;
+  }
+  .btn-action:hover { transform: scale(1.12); }
+  .btn-action:active { transform: scale(0.95); }
+  .btn-nope {
+    width: 64px; height: 64px;
+    background: rgba(255,78,106,0.15);
+    border: 2px solid rgba(255,78,106,0.4);
+    color: #FF4E6A;
+  }
+  .btn-like {
+    width: 76px; height: 76px;
+    background: var(--wa-green);
+    box-shadow: 0 8px 30px rgba(37,211,102,0.4);
+    color: white;
+  }
+  .btn-super {
+    width: 56px; height: 56px;
+    background: rgba(255,215,0,0.15);
+    border: 2px solid rgba(255,215,0,0.4);
+    color: var(--gold);
+  }
+  .btn-rewind {
+    width: 52px; height: 52px;
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    color: rgba(255,255,255,0.6);
+    font-size: 20px;
+  }
+
+  /* WHATSAPP SECTION */
+  .wa-section {
+    width: 100%;
+    max-width: 400px;
+  }
+  .wa-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(37,211,102,0.25);
+    border-radius: 24px;
+    padding: 24px;
+    backdrop-filter: blur(20px);
+  }
+  .wa-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    color: rgba(255,255,255,0.9);
+  }
+  .wa-icon {
+    width: 36px; height: 36px;
+  }
+  .wa-btn {
+    width: 100%;
+    background: var(--wa-green);
+    border: none;
+    border-radius: 16px;
+    padding: 16px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    color: white;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+    box-shadow: 0 6px 24px rgba(37,211,102,0.35);
+  }
+  .wa-btn:hover {
+    background: #20bd5a;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(37,211,102,0.45);
+  }
+  .wa-btn:active { transform: translateY(0); }
+
+  /* NUMBER REVEAL */
+  .number-reveal {
+    display: none;
+    margin-top: 16px;
+    background: rgba(37,211,102,0.08);
+    border: 1px solid rgba(37,211,102,0.3);
+    border-radius: 14px;
+    padding: 14px 18px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    animation: slideIn 0.35s ease;
+  }
+  .number-reveal.show { display: flex; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .number-text {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--wa-green);
+    letter-spacing: 1px;
+    direction: ltr;
+  }
+  .copy-btn {
+    background: var(--wa-dark);
+    border: none;
+    border-radius: 10px;
+    padding: 8px 16px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .copy-btn:hover { background: #0e7a6e; }
+  .copy-btn:active { transform: scale(0.96); }
+  .copy-btn.copied {
+    background: #1a9960;
+  }
+
+  /* EMPTY STATE */
+  .empty-state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 540px;
+    max-width: 400px;
+    width: 100%;
+    text-align: center;
+    gap: 14px;
+    border: 2px dashed rgba(255,255,255,0.1);
+    border-radius: 24px;
+  }
+  .empty-state .emoji { font-size: 72px; }
+  .empty-state h3 { font-size: 22px; font-weight: 700; }
+  .empty-state p { font-size: 14px; color: rgba(255,255,255,0.5); }
+  .reset-btn {
+    margin-top: 8px;
+    background: var(--pink);
+    border: none;
+    border-radius: 12px;
+    padding: 12px 28px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 6px 20px rgba(255,78,106,0.4);
+  }
+  .reset-btn:hover { transform: translateY(-2px); }
+
+  /* COPIED PAGE */
+  .copied-page {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--dark);
+    z-index: 999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 32px;
+    text-align: center;
+  }
+  .copied-page.show { display: flex; }
+  .copied-page .big-check {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: rgba(37,211,102,0.15);
+    border: 3px solid var(--wa-green);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 48px;
+    animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .copied-page h2 { font-size: 28px; font-weight: 700; }
+  .copied-page p  { font-size: 16px; color: rgba(255,255,255,0.6); max-width: 280px; }
+  .back-btn {
+    margin-top: 12px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 14px;
+    padding: 12px 32px;
+    color: white;
+    font-family: 'Cairo', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.18); }
+
+  /* RESPONSIVE */
+  @media (max-width: 480px) {
+    .stack { height: 480px; max-width: 100%; }
+    .card-name { font-size: 22px; }
+    .header { padding: 14px 18px; }
+    .logo { font-size: 22px; }
+    .wa-card { padding: 18px; }
+  }
+  @media (min-width: 768px) {
+    .stack { height: 580px; }
+    .main { padding: 32px 24px 120px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COPIED SUCCESS PAGE -->
+<div class="copied-page" id="copiedPage">
+  <div class="big-check">✓</div>
+  <h2>تم نسخ الرقم! 🎉</h2>
+  <p>يمكنك الآن فتح واتساب والتواصل معي مباشرة</p>
+  <a id="waDirectLink" href="#" target="_blank" style="text-decoration:none; width:100%; max-width:300px;">
+    <button class="wa-btn" style="width:100%;">
+      <svg class="wa-icon" viewBox="0 0 50 50" fill="white"><path d="M25 2C12.3 2 2 12.3 2 25c0 4.1 1.1 7.9 3 11.2L2 48l12.1-3.1C17.2 46.5 21 47.5 25 47.5 37.7 47.5 48 37.2 48 24.5S37.7 2 25 2zm0 41.5c-3.7 0-7.2-1-10.2-2.7l-.7-.4-7.4 1.9 1.9-7.1-.5-.8C6.5 31.4 5.5 28.3 5.5 25 5.5 14 14.1 5.5 25 5.5S44.5 14 44.5 25 36 43.5 25 43.5zm13.1-17.7c-.7-.4-4.2-2.1-4.9-2.3-.7-.2-1.2-.4-1.7.4-.5.7-1.9 2.3-2.4 2.8-.4.5-.9.5-1.6.2-.7-.4-3-1.1-5.7-3.5-2.1-1.9-3.5-4.2-3.9-4.9-.4-.7 0-1.1.3-1.5.3-.3.7-.8 1-1.2.3-.4.4-.7.7-1.2.2-.5.1-.9-.1-1.2-.2-.4-1.7-4.1-2.4-5.6-.6-1.4-1.3-1.2-1.7-1.2-.5 0-1 0-1.5 0s-1.4.2-2.1.9c-.7.7-2.7 2.6-2.7 6.4s2.7 7.4 3.1 7.9c.4.5 5.3 8 12.8 11.2 1.8.8 3.2 1.2 4.3 1.5 1.8.5 3.4.5 4.7.3 1.4-.2 4.4-1.8 5-3.5.6-1.7.6-3.2.4-3.5-.2-.3-.6-.5-1.3-.8z"/></svg>
+      افتح واتساب الآن
+    </button>
+  </a>
+  <button class="back-btn" onclick="hideCopiedPage()">العودة للتطبيق</button>
+</div>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="logo">SwipeMe 💫</div>
+  <div class="header-icons">
+    <div class="counter-badge" id="counterBadge">0 / 20</div>
+    <div class="header-icon">🔥</div>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- CARD STACK -->
+  <div class="stack" id="stack">
+    <!-- Cards injected by JS -->
+  </div>
+
+  <!-- EMPTY STATE -->
+  <div class="empty-state" id="emptyState">
+    <div class="emoji">😔</div>
+    <h3>لا يوجد المزيد!</h3>
+    <p>لقد رأيت جميع الملفات الشخصية. ابدأ من جديد؟</p>
+    <button class="reset-btn" onclick="resetCards()">ابدأ من جديد 🔄</button>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="actions" id="actionBtns">
+    <button class="btn-action btn-rewind" onclick="rewindCard()" title="تراجع">↩</button>
+    <button class="btn-action btn-nope" onclick="swipeLeft()" title="لا">✕</button>
+    <button class="btn-action btn-like" onclick="swipeRight()" title="إعجاب">
+      <svg viewBox="0 0 50 50" fill="white" width="34" height="34"><path d="M25 2C12.3 2 2 12.3 2 25c0 4.1 1.1 7.9 3 11.2L2 48l12.1-3.1C17.2 46.5 21 47.5 25 47.5 37.7 47.5 48 37.2 48 24.5S37.7 2 25 2zm0 41.5c-3.7 0-7.2-1-10.2-2.7l-.7-.4-7.4 1.9 1.9-7.1-.5-.8C6.5 31.4 5.5 28.3 5.5 25 5.5 14 14.1 5.5 25 5.5S44.5 14 44.5 25 36 43.5 25 43.5zm13.1-17.7c-.7-.4-4.2-2.1-4.9-2.3-.7-.2-1.2-.4-1.7.4-.5.7-1.9 2.3-2.4 2.8-.4.5-.9.5-1.6.2-.7-.4-3-1.1-5.7-3.5-2.1-1.9-3.5-4.2-3.9-4.9-.4-.7 0-1.1.3-1.5.3-.3.7-.8 1-1.2.3-.4.4-.7.7-1.2.2-.5.1-.9-.1-1.2-.2-.4-1.7-4.1-2.4-5.6-.6-1.4-1.3-1.2-1.7-1.2-.5 0-1 0-1.5 0s-1.4.2-2.1.9c-.7.7-2.7 2.6-2.7 6.4s2.7 7.4 3.1 7.9c.4.5 5.3 8 12.8 11.2 1.8.8 3.2 1.2 4.3 1.5 1.8.5 3.4.5 4.7.3 1.4-.2 4.4-1.8 5-3.5.6-1.7.6-3.2.4-3.5-.2-.3-.6-.5-1.3-.8z"/></svg>
+    </button>
+    <button class="btn-action btn-super" onclick="superLike()" title="إعجاب خاص">⭐</button>
+  </div>
+
+  <!-- WHATSAPP SECTION -->
+  <div class="wa-section">
+    <div class="wa-card">
+      <div class="wa-title">
+        <svg class="wa-icon" viewBox="0 0 50 50" fill="#25D366"><path d="M25 2C12.3 2 2 12.3 2 25c0 4.1 1.1 7.9 3 11.2L2 48l12.1-3.1C17.2 46.5 21 47.5 25 47.5 37.7 47.5 48 37.2 48 24.5S37.7 2 25 2zm0 41.5c-3.7 0-7.2-1-10.2-2.7l-.7-.4-7.4 1.9 1.9-7.1-.5-.8C6.5 31.4 5.5 28.3 5.5 25 5.5 14 14.1 5.5 25 5.5S44.5 14 44.5 25 36 43.5 25 43.5zm13.1-17.7c-.7-.4-4.2-2.1-4.9-2.3-.7-.2-1.2-.4-1.7.4-.5.7-1.9 2.3-2.4 2.8-.4.5-.9.5-1.6.2-.7-.4-3-1.1-5.7-3.5-2.1-1.9-3.5-4.2-3.9-4.9-.4-.7 0-1.1.3-1.5.3-.3.7-.8 1-1.2.3-.4.4-.7.7-1.2.2-.5.1-.9-.1-1.2-.2-.4-1.7-4.1-2.4-5.6-.6-1.4-1.3-1.2-1.7-1.2-.5 0-1 0-1.5 0s-1.4.2-2.1.9c-.7.7-2.7 2.6-2.7 6.4s2.7 7.4 3.1 7.9c.4.5 5.3 8 12.8 11.2 1.8.8 3.2 1.2 4.3 1.5 1.8.5 3.4.5 4.7.3 1.4-.2 4.4-1.8 5-3.5.6-1.7.6-3.2.4-3.5-.2-.3-.6-.5-1.3-.8z"/></svg>
+        تواصل معي على واتساب
+      </div>
+
+      <button class="wa-btn" onclick="showNumber()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" width="20" height="20">
+          <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6A19.79 19.79 0 012.12 4.18 2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/>
+        </svg>
+        احصل على رقمي 📱
+      </button>
+
+      <!-- NUMBER REVEAL -->
+      <div class="number-reveal" id="numberReveal">
+        <div class="number-text" id="phoneDisplay">
+          <!-- =============================================
+               ✏️  YOUR PHONE NUMBER HERE
+               Replace this number with yours:
+               ============================================= -->
+          +212 6XX XXX XXX
+        </div>
+        <button class="copy-btn" id="copyBtn" onclick="copyNumber()">
+          📋 نسخ
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ================================================================
+//  ✏️  YOUR PHOTOS GO HERE — edit the data below
+//  For each photo:
+//    img:   URL of the photo (or path like 'images/girl1.jpg')
+//    name:  Name in Arabic
+//    age:   Age number
+//    city:  City name in Arabic
+//    tags:  Array of interest tags in Arabic
+// ================================================================
+const profiles = [
+  { img: 'photo1.jpg', name: 'سارة', age: 24, city: 'الرباط', tags: ['مسافرة', 'طبيعة', 'قهوة'] },
+  { img: 'photo2.jpg', name: 'ليلى', age: 22, city: 'الدار البيضاء', tags: ['موسيقى', 'كتب', 'طبخ'] },
+  { img: 'photo3.jpg', name: 'نور', age: 26, city: 'فاس', tags: ['رياضة', 'سفر', 'فن'] },
+  { img: 'photo4.jpg', name: 'أمل', age: 23, city: 'مراكش', tags: ['يوغا', 'تصوير', 'دراسة'] },
+  { img: 'photo5.jpg', name: 'هند', age: 25, city: 'طنجة', tags: ['أفلام', 'رقص', 'طهي'] },
+  { img: 'photo6.jpg', name: 'ريم', age: 21, city: 'أكادير', tags: ['شاطئ', 'سباحة', 'تصميم'] },
+  { img: 'photo7.jpg', name: 'دنيا', age: 27, city: 'مكناس', tags: ['مطالعة', 'تاريخ', 'رحلات'] },
+  { img: 'https://www.pinterest.com/pin/1097541371698179567/', name: 'إيمان', age: 24, city: 'وجدة', tags: ['شعر', 'موسيقى', 'صداقة'] },
+  { img: 'https://i.pinimg.com/736x/e5/eb/b8/e5ebb8fbbd5cc55fc60ca4bfefec3583.jpg', name: 'ياسمين', age: 22, city: 'تطوان', tags: ['أزياء', 'مكياج', 'سفر'] },
+  { img: 'https://images.unsplash.com/photo-1548142813-c348350df52b?w=600&q=80', name: 'سلمى', age: 26, city: 'الرباط', tags: ['رياضة', 'طعام', 'حيوانات'] },
+
+  // =========================================================
+  // ADD MORE PHOTOS HERE — copy a line and change the values:
+  // { img: 'YOUR_IMAGE_URL', name: 'الاسم', age: 00, city: 'المدينة', tags: ['tag1','tag2'] },
+  // =========================================================
+  { img: 'https://images.unsplash.com/photo-1495385794356-15371f348c31?w=600&q=80', name: 'منى', age: 23, city: 'الدار البيضاء', tags: ['فلسفة', 'قهوة', 'كتب'] },
+  { img: 'https://images.unsplash.com/photo-1521146764736-56c929d59c83?w=600&q=80', name: 'رجاء', age: 28, city: 'فاس', tags: ['تعليم', 'رسم', 'أدب'] },
+  { img: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&q=80&fit=crop&crop=face', name: 'حنان', age: 25, city: 'مراكش', tags: ['يدويات', 'طبخ', 'تصوير'] },
+  { img: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=600&q=80', name: 'وفاء', age: 22, city: 'طنجة', tags: ['بحر', 'رسم', 'موسيقى'] },
+  { img: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=600&q=80', name: 'أسماء', age: 24, city: 'الرباط', tags: ['تقنية', 'ابتكار', 'ذكاء اصطناعي'] },
+  { img: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&q=80&fit=crop&crop=face', name: 'شيماء', age: 26, city: 'أكادير', tags: ['رياضة', 'شاطئ', 'سفر'] },
+  { img: 'https://images.unsplash.com/photo-1465101162946-4377e57745c3?w=600&q=80', name: 'سناء', age: 23, city: 'وجدة', tags: ['قراءة', 'صداقة', 'ضحك'] },
+  { img: 'https://images.unsplash.com/photo-1499952127939-9bbf5af6c51c?w=600&q=80', name: 'إنصاف', age: 27, city: 'مكناس', tags: ['فن', 'تاريخ', 'ثقافة'] },
+  { img: 'https://images.unsplash.com/photo-1523264939339-c89f9dadde2e?w=600&q=80', name: 'بسمة', age: 21, city: 'تطوان', tags: ['رقص', 'مسرح', 'إبداع'] },
+  { img: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=600&q=80', name: 'فاطمة', age: 25, city: 'الدار البيضاء', tags: ['طبخ', 'صحة', 'يوغا'] },
+  // PHOTO 21 — replace with your image:
+  { img: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600&q=80', name: 'خديجة', age: 22, city: 'الرباط', tags: ['كتابة', 'شعر', 'قهوة'] },
+  // PHOTO 22 — replace with your image:
+  { img: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=600&q=80', name: 'مريم', age: 24, city: 'فاس', tags: ['سفر', 'مغامرة', 'جبال'] },
+];
+
+// ================================================================
+//  ✏️  YOUR WHATSAPP NUMBER HERE (no spaces, no +)
+//  Example: '212612345678'
+// ================================================================
+const WHATSAPP_NUMBER = '212600000000';
+
+// ================================================================
+//  ✏️  YOUR PHONE NUMBER TO DISPLAY
+// ================================================================
+const PHONE_DISPLAY = '+212 6XX XXX XXX';
+
+// Set the display
+document.getElementById('phoneDisplay').textContent = PHONE_DISPLAY;
+document.getElementById('waDirectLink').href = `https://wa.me/${WHATSAPP_NUMBER}`;
+
+// ================================================================
+//  APP LOGIC
+// ================================================================
+let currentIndex = 0;
+let history = [];
+let isDragging = false;
+let startX = 0, startY = 0, currentX = 0;
+let activeCard = null;
+
+const stack = document.getElementById('stack');
+const emptyState = document.getElementById('emptyState');
+const actionBtns = document.getElementById('actionBtns');
+const counterBadge = document.getElementById('counterBadge');
+
+function updateCounter() {
+  counterBadge.textContent = `${currentIndex} / ${profiles.length}`;
+}
+
+function buildCard(profile, index) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.index = index;
+
+  const isPlaceholder = !profile.img || profile.img === '';
+  const imgContent = isPlaceholder
+    ? `<div class="card-placeholder">📸<span>ضع صورتك هنا · ${index + 1}</span></div>`
+    : `<img src="${profile.img}" alt="${profile.name}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=\\'card-placeholder\\'>📸<span>Photo ${index + 1}</span></div>'">`;
+
+  const tags = (profile.tags || []).map(t => `<span class="tag">${t}</span>`).join('');
+
+  card.innerHTML = `
+    ${imgContent}
+    <div class="card-overlay"></div>
+    <div class="card-info">
+      <div class="card-name">${profile.name} <span class="card-age">${profile.age}</span></div>
+      <div class="card-city">📍 ${profile.city}</div>
+      ${tags ? `<div class="card-tags">${tags}</div>` : ''}
+    </div>
+    <div class="like-stamp">أعجبني ❤️</div>
+    <div class="nope-stamp">لا ✕</div>
+  `;
+  return card;
+}
+
+function renderCards() {
+  stack.innerHTML = '';
+  const remaining = profiles.slice(currentIndex);
+  if (remaining.length === 0) {
+    showEmpty();
+    return;
+  }
+  hideEmpty();
+
+  // show max 3 cards
+  const toShow = remaining.slice(0, 3).reverse();
+  toShow.forEach((profile, i) => {
+    const card = buildCard(profile, currentIndex + (remaining.length > 1 ? (2 - i) : 0));
+    stack.appendChild(card);
+  });
+
+  initDrag();
+  updateCounter();
+}
+
+function showEmpty() {
+  stack.style.display = 'none';
+  emptyState.style.display = 'flex';
+  actionBtns.style.opacity = '0.4';
+  actionBtns.style.pointerEvents = 'none';
+}
+
+function hideEmpty() {
+  stack.style.display = '';
+  emptyState.style.display = 'none';
+  actionBtns.style.opacity = '';
+  actionBtns.style.pointerEvents = '';
+}
+
+function getTopCard() {
+  return stack.lastElementChild;
+}
+
+function initDrag() {
+  const card = getTopCard();
+  if (!card) return;
+
+  card.addEventListener('mousedown', onDragStart);
+  card.addEventListener('touchstart', onDragStart, { passive: true });
+}
+
+function onDragStart(e) {
+  activeCard = getTopCard();
+  if (!activeCard) return;
+  isDragging = true;
+  const pt = e.touches ? e.touches[0] : e;
+  startX = pt.clientX;
+  startY = pt.clientY;
+  currentX = 0;
+  activeCard.style.transition = 'none';
+
+  window.addEventListener('mousemove', onDragMove);
+  window.addEventListener('touchmove', onDragMove, { passive: true });
+  window.addEventListener('mouseup', onDragEnd);
+  window.addEventListener('touchend', onDragEnd);
+}
+
+function onDragMove(e) {
+  if (!isDragging || !activeCard) return;
+  const pt = e.touches ? e.touches[0] : e;
+  currentX = pt.clientX - startX;
+  const currentY = pt.clientY - startY;
+  const rotation = currentX * 0.1;
+  activeCard.style.transform = `translateX(${currentX}px) translateY(${currentY * 0.3}px) rotate(${rotation}deg)`;
+
+  const like = activeCard.querySelector('.like-stamp');
+  const nope = activeCard.querySelector('.nope-stamp');
+  const ratio = Math.min(Math.abs(currentX) / 100, 1);
+
+  if (currentX > 0) {
+    like.style.opacity = ratio;
+    nope.style.opacity = 0;
+  } else {
+    nope.style.opacity = ratio;
+    like.style.opacity = 0;
+  }
+}
+
+function onDragEnd() {
+  isDragging = false;
+  window.removeEventListener('mousemove', onDragMove);
+  window.removeEventListener('touchmove', onDragMove);
+  window.removeEventListener('mouseup', onDragEnd);
+  window.removeEventListener('touchend', onDragEnd);
+
+  if (!activeCard) return;
+  const threshold = 100;
+
+  if (currentX > threshold) {
+    animateSwipe(activeCard, 'right');
+  } else if (currentX < -threshold) {
+    animateSwipe(activeCard, 'left');
+  } else {
+    activeCard.style.transition = 'transform 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    activeCard.style.transform = '';
+    activeCard.querySelector('.like-stamp').style.opacity = 0;
+    activeCard.querySelector('.nope-stamp').style.opacity = 0;
+    activeCard = null;
+  }
+}
+
+function animateSwipe(card, dir) {
+  const x = dir === 'right' ? window.innerWidth + 200 : -(window.innerWidth + 200);
+  card.style.transition = 'transform 0.45s ease, opacity 0.45s ease';
+  card.style.transform = `translateX(${x}px) rotate(${dir === 'right' ? 30 : -30}deg)`;
+  card.style.opacity = '0';
+  history.push(currentIndex);
+  currentIndex++;
+  setTimeout(() => { renderCards(); }, 420);
+}
+
+function swipeRight() {
+  const card = getTopCard();
+  if (card) animateSwipe(card, 'right');
+}
+
+function swipeLeft() {
+  const card = getTopCard();
+  if (card) animateSwipe(card, 'left');
+}
+
+function superLike() {
+  const card = getTopCard();
+  if (!card) return;
+  card.style.transition = 'transform 0.45s ease, opacity 0.45s ease';
+  card.style.transform = `translateY(-${window.innerHeight}px)`;
+  card.style.opacity = '0';
+  const like = card.querySelector('.like-stamp');
+  like.textContent = '⭐ سوبر';
+  like.style.opacity = '1';
+  history.push(currentIndex);
+  currentIndex++;
+  setTimeout(() => { renderCards(); }, 420);
+}
+
+function rewindCard() {
+  if (history.length === 0) return;
+  currentIndex = history.pop();
+  renderCards();
+}
+
+function resetCards() {
+  currentIndex = 0;
+  history = [];
+  renderCards();
+}
+
+// WhatsApp number reveal
+function showNumber() {
+  const reveal = document.getElementById('numberReveal');
+  reveal.classList.add('show');
+}
+
+function copyNumber() {
+  const num = PHONE_DISPLAY.replace(/\s/g, '');
+  const btn = document.getElementById('copyBtn');
+
+  try {
+    navigator.clipboard.writeText(num).then(() => { showCopied(btn); }).catch(() => fallbackCopy(num, btn));
+  } catch {
+    fallbackCopy(num, btn);
+  }
+}
+
+function fallbackCopy(text, btn) {
+  const el = document.createElement('textarea');
+  el.value = text;
+  el.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(el);
+  el.select();
+  document.execCommand('copy');
+  document.body.removeChild(el);
+  showCopied(btn);
+}
+
+function showCopied(btn) {
+  btn.textContent = '✓ تم النسخ';
+  btn.classList.add('copied');
+  setTimeout(() => { showCopiedPage(); }, 600);
+}
+
+function showCopiedPage() {
+  document.getElementById('copiedPage').classList.add('show');
+}
+
+function hideCopiedPage() {
+  document.getElementById('copiedPage').classList.remove('show');
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = '📋 نسخ';
+  btn.classList.remove('copied');
+}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') swipeRight();
+  if (e.key === 'ArrowLeft')  swipeLeft();
+  if (e.key === 'ArrowUp')    superLike();
+  if (e.key === 'z')          rewindCard();
+});
+
+// INIT
+renderCards();
+</script>
+</body>
+</html>
